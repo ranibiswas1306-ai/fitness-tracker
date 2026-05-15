@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Forma — Fitness Tracker</title>
+<style>
+  /* ─── Tokens ─────────────────────────────────────────────────────────── */
+  :root {
+    --bg:          #f7f7f6;
+    --surface:     #ffffff;
+    --surface-2:   #f0f0ee;
+    --border:      #e4e4e1;
+    --text:        #111110;
+    --text-2:      #6b6b67;
+    --text-3:      #a3a39e;
+    --accent:      #2563eb;
+    --accent-dim:  #dbeafe;
+    --danger:      #dc2626;
+    --danger-dim:  #fee2e2;
+    --success:     #16a34a;
+    --success-dim: #dcfce7;
+    --warn:        #d97706;
+    --warn-dim:    #fef3c7;
+    --radius-sm:   6px;
+    --radius:      12px;
+    --radius-lg:   18px;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+    --shadow:      0 4px 12px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.04);
+    --shadow-lg:   0 12px 32px rgba(0,0,0,.10),0 4px 8px rgba(0,0,0,.05);
+    --font-sans:   'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-mono:   'DM Mono', ui-monospace, monospace;
+    --transition:  0.18s ease;
+  }
+  [data-theme="dark"] {
+    --bg:          #0e0e0d;
+    --surface:     #1a1a18;
+    --surface-2:   #242422;
+    --border:      #2e2e2b;
+    --text:        #f0f0ee;
+    --text-2:      #a3a39e;
+    --text-3:      #6b6b67;
+    --accent:      #3b82f6;
+    --accent-dim:  #1e3a5f;
+    --danger:      #f87171;
+    --danger-dim:  #3b1515;
+    --success:     #4ade80;
+    --success-dim: #14381f;
+    --warn:        #fbbf24;
+    --warn-dim:    #3b2a0a;
+    --shadow-sm:   0 1px 3px rgba(0,0,0,.3);
+    --shadow:      0 4px 12px rgba(0,0,0,.4);
+    --shadow-lg:   0 12px 32px rgba(0,0,0,.5);
+  }
+
+  /* ─── Reset ──────────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+    transition: background var(--transition), color var(--transition);
+  }
+  img, svg { display: block; }
+  button { cursor: pointer; font-family: inherit; }
+  input, select, textarea { font-family: inherit; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ─── Loading screen ─────────────────────────────────────────────────── */
+  #loader {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9999; transition: opacity .4s ease;
+  }
+  #loader.hidden { opacity: 0; pointer-events: none; }
+  .loader-logo { font-size: 28px; font-weight: 700; letter-spacing: -.5px; color: var(--text); margin-bottom: 20px; }
+  .loader-bar { width: 180px; height: 3px; background: var(--border); border-radius: 99px; overflow: hidden; }
+  .loader-fill { height: 100%; width: 0; background: var(--accent); border-radius: 99px; animation: loadbar 1.2s ease forwards; }
+  @keyframes loadbar { to { width: 100%; } }
+
+  /* ─── Layout ─────────────────────────────────────────────────────────── */
+  .app-header {
+    position: sticky; top: 0; z-index: 100;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 24px; height: 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: var(--shadow-sm);
+    transition: background var(--transition), border-color var(--transition);
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .logo-mark {
+    width: 32px; height: 32px; background: var(--accent); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-mark svg { color: #fff; }
+  .logo-text { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+  .header-right { display: flex; align-items: center; gap: 8px; }
+  .btn-icon {
+    width: 36px; height: 36px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-2); transition: all var(--transition);
+  }
+  .btn-icon:hover { background: var(--surface-2); color: var(--text); }
+  .btn-icon svg { pointer-events: none; }
+
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  /* ─── Section header ─────────────────────────────────────────────────── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .section-title { font-size: 17px; font-weight: 600; letter-spacing: -.2px; }
+  .section-sub { font-size: 13px; color: var(--text-3); margin-top: 1px; }
+
+  /* ─── Buttons ─────────────────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500;
+    border: none; transition: all var(--transition);
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { opacity: .88; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: var(--danger-dim); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+  .btn-ghost { background: transparent; color: var(--text-2); border: 1px solid transparent; }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .btn svg { pointer-events: none; }
+
+  /* ─── Stats row ───────────────────────────────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--transition), transform var(--transition), background var(--transition);
+  }
+  .stat-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+  .stat-label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: .6px; }
+  .stat-value { font-size: 30px; font-weight: 700; letter-spacing: -1px; margin: 4px 0 2px; line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text-2); }
+  .stat-bar { margin-top: 12px; height: 3px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
+  .bar-blue { background: var(--accent); }
+  .bar-green { background: var(--success); }
+  .bar-amber { background: var(--warn); }
+  .bar-red { background: var(--danger); }
+
+  /* ─── Mini chart ─────────────────────────────────────────────────────── */
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px; margin-bottom: 28px;
+    box-shadow: var(--shadow-sm);
+    transition: background var(--transition);
+  }
+  .chart-bars {
+    display: flex; align-items: flex-end; gap: 6px;
+    height: 64px; margin-top: 14px;
+  }
+  .chart-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .chart-bar-wrap { flex: 1; display: flex; align-items: flex-end; width: 100%; }
+  .chart-bar-inner {
+    width: 100%; border-radius: 4px 4px 0 0;
+    background: var(--accent); opacity: .8;
+    transition: height .5s ease, opacity var(--transition);
+    min-height: 4px;
+  }
+  .chart-bar-inner:hover { opacity: 1; }
+  .chart-label { font-size: 10px; color: var(--text-3); letter-spacing: .3px; }
+  .chart-empty { color: var(--text-3); font-size: 13px; text-align: center; padding: 20px 0; }
+
+  /* ─── Form card ───────────────────────────────────────────────────────── */
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 24px;
+    box-shadow: var(--shadow); margin-bottom: 28px;
+    transition: background var(--transition);
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px; margin-top: 16px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 500; color: var(--text-2); letter-spacing: .3px; }
+  .field {
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 14px;
+    transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+    outline: none; appearance: none; width: 100%;
+  }
+  .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .field.error { border-color: var(--danger); box-shadow: 0 0 0 3px var(--danger-dim); }
+  .field-error { font-size: 11px; color: var(--danger); margin-top: 2px; display: none; }
+  .field.error + .field-error { display: block; }
+  select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b6b67' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+  textarea.field { resize: vertical; min-height: 72px; }
+  .form-actions { display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end; }
+
+  /* ─── Controls bar ────────────────────────────────────────────────────── */
+  .controls-bar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .search-wrap { position: relative; flex: 1; min-width: 180px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+  .search-wrap .field { padding-left: 34px; }
+  .controls-right { display: flex; gap: 8px; align-items: center; margin-left: auto; flex-wrap: wrap; }
+  .filter-select { min-width: 130px; }
+  .sort-select { min-width: 150px; }
+
+  /* ─── Workout list ───────────────────────────────────────────────────── */
+  #workout-list { display: flex; flex-direction: column; gap: 10px; }
+  .workout-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px 18px;
+    display: grid; grid-template-columns: auto 1fr auto;
+    align-items: center; gap: 16px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow var(--transition), transform var(--transition), background var(--transition);
+    animation: slideIn .25s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .workout-card:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+  .cat-badge {
+    width: 38px; height: 38px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    flex-shrink: 0;
+  }
+  .cat-strength { background: #dbeafe; color: #1d4ed8; }
+  .cat-cardio   { background: #fee2e2; color: #b91c1c; }
+  .cat-yoga     { background: #ede9fe; color: #6d28d9; }
+  .cat-hiit     { background: #fef3c7; color: #92400e; }
+  .cat-pilates  { background: #d1fae5; color: #065f46; }
+  .cat-cycling  { background: #fce7f3; color: #9d174d; }
+  .cat-running  { background: #ffedd5; color: #9a3412; }
+  .cat-swimming { background: #cffafe; color: #155e75; }
+  .cat-other    { background: var(--surface-2); color: var(--text-2); }
+  [data-theme="dark"] .cat-strength { background: #1e3a5f; color: #93c5fd; }
+  [data-theme="dark"] .cat-cardio   { background: #3b1515; color: #fca5a5; }
+  [data-theme="dark"] .cat-yoga     { background: #2d1f6e; color: #c4b5fd; }
+  [data-theme="dark"] .cat-hiit     { background: #3b2a0a; color: #fcd34d; }
+  [data-theme="dark"] .cat-pilates  { background: #14381f; color: #6ee7b7; }
+  [data-theme="dark"] .cat-cycling  { background: #3b0f28; color: #f9a8d4; }
+  [data-theme="dark"] .cat-running  { background: #3b1a0a; color: #fdba74; }
+  [data-theme="dark"] .cat-swimming { background: #083344; color: #67e8f9; }
+  .card-main { min-width: 0; }
+  .card-name { font-size: 15px; font-weight: 600; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 3px; }
+  .meta-item { font-size: 12px; color: var(--text-2); display: flex; align-items: center; gap: 3px; }
+  .meta-item svg { color: var(--text-3); flex-shrink: 0; }
+  .card-notes { font-size: 12px; color: var(--text-3); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 400px; }
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  /* ─── Empty state ─────────────────────────────────────────────────────── */
+  .empty-state {
+    text-align: center; padding: 60px 24px;
+    background: var(--surface); border: 1px dashed var(--border);
+    border-radius: var(--radius-lg);
+    transition: background var(--transition);
+  }
+  .empty-icon {
+    width: 52px; height: 52px; border-radius: 14px;
+    background: var(--surface-2); display: flex;
+    align-items: center; justify-content: center;
+    margin: 0 auto 14px; color: var(--text-3);
+  }
+  .empty-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .empty-text { font-size: 14px; color: var(--text-2); margin-bottom: 18px; }
+
+  /* ─── Modal ───────────────────────────────────────────────────────────── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    z-index: 500; display: flex; align-items: center; justify-content: center;
+    padding: 24px; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); width: 100%; max-width: 520px;
+    padding: 28px; transform: translateY(16px);
+    transition: transform .2s ease, background var(--transition);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .modal-title { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+
+  /* ─── Confirm dialog ─────────────────────────────────────────────────── */
+  .confirm-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    z-index: 600; display: flex; align-items: center; justify-content: center;
+    padding: 24px; opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .confirm-overlay.open { opacity: 1; pointer-events: all; }
+  .confirm-box {
+    background: var(--surface); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg); width: 100%; max-width: 360px;
+    padding: 24px; transform: scale(.96);
+    transition: transform .2s ease, background var(--transition);
+  }
+  .confirm-overlay.open .confirm-box { transform: scale(1); }
+  .confirm-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .confirm-text { font-size: 14px; color: var(--text-2); margin-bottom: 20px; }
+  .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  /* ─── Toast notifications ────────────────────────────────────────────── */
+  #toast-container {
+    position: fixed; bottom: 24px; right: 24px; z-index: 700;
+    display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+    pointer-events: none;
+  }
+  .toast {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px; border-radius: var(--radius);
+    background: var(--surface); border: 1px solid var(--border);
+    box-shadow: var(--shadow-lg); min-width: 240px; max-width: 340px;
+    animation: toastIn .25s ease;
+    pointer-events: all;
+    font-size: 14px; font-weight: 500;
+    transition: background var(--transition);
+  }
+  .toast.removing { animation: toastOut .25s ease forwards; }
+  @keyframes toastIn  { from { opacity:0; transform: translateY(12px) scale(.97); } to { opacity:1; transform: translateY(0) scale(1); } }
+  @keyframes toastOut { from { opacity:1; transform: translateY(0); } to { opacity:0; transform: translateY(12px); } }
+  .toast-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .toast-success .toast-dot { background: var(--success); }
+  .toast-error   .toast-dot { background: var(--danger); }
+  .toast-info    .toast-dot { background: var(--accent); }
+
+  /* ─── Responsive tweaks ──────────────────────────────────────────────── */
+  @media (max-width: 640px) {
+    main { padding: 20px 14px 60px; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .workout-card { grid-template-columns: auto 1fr; grid-template-rows: auto auto; }
+    .card-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    .controls-bar { flex-direction: column; align-items: stretch; }
+    .controls-right { margin-left: 0; }
+    .form-grid { grid-template-columns: 1fr; }
+    .app-header { padding: 0 14px; }
+  }
+  @media (max-width: 400px) {
+    .stats-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div id="loader">
+  <div class="loader-logo">Forma</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+</div>
+
+<!-- Header -->
+<header class="app-header">
+  <div class="header-left">
+    <div class="logo-mark">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+    </div>
+    <span class="logo-text">Forma</span>
+  </div>
+  <div class="header-right">
+    <button class="btn-icon" id="import-btn" title="Import JSON" aria-label="Import workouts">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    </button>
+    <button class="btn-icon" id="export-btn" title="Export JSON" aria-label="Export workouts">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    </button>
+    <button class="btn-icon" id="theme-btn" title="Toggle theme" aria-label="Toggle dark/light mode">
+      <svg id="theme-icon-light" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg id="theme-icon-dark" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- Hidden file input for import -->
+<input type="file" id="import-file" accept=".json" style="display:none" aria-hidden="true" />
+
+<main>
+  <!-- Dashboard Stats -->
+  <section aria-label="Statistics">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Overview</div>
+        <div class="section-sub" id="overview-date"></div>
+      </div>
+      <button class="btn btn-primary" id="add-workout-btn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Workout
+      </button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Workouts</div>
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-sub" id="stat-total-sub">No workouts yet</div>
+        <div class="stat-bar"><div class="stat-bar-fill bar-blue" id="bar-total" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Calories Burned</div>
+        <div class="stat-value" id="stat-cals">0</div>
+        <div class="stat-sub" id="stat-cals-sub">kcal total</div>
+        <div class="stat-bar"><div class="stat-bar-fill bar-red" id="bar-cals" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Duration</div>
+        <div class="stat-value" id="stat-dur">0<span style="font-size:16px;font-weight:400;letter-spacing:0"> min</span></div>
+        <div class="stat-sub" id="stat-dur-sub">0 hrs</div>
+        <div class="stat-bar"><div class="stat-bar-fill bar-green" id="bar-dur" style="width:0%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Top Category</div>
+        <div class="stat-value" id="stat-cat" style="font-size:20px;letter-spacing:-.5px">—</div>
+        <div class="stat-sub" id="stat-cat-sub">most frequent</div>
+        <div class="stat-bar"><div class="stat-bar-fill bar-amber" id="bar-cat" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- Weekly chart -->
+    <div class="chart-card" aria-label="Weekly activity">
+      <div class="section-title" style="font-size:14px;">Last 7 Days — Calories Burned</div>
+      <div class="chart-bars" id="weekly-chart">
+        <div class="chart-empty">Add workouts to see your weekly progress.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Add / Edit Form -->
+  <section aria-label="Workout form">
+    <div class="form-card" id="form-card">
+      <div class="section-header" style="margin-bottom:0">
+        <div class="section-title" id="form-title">Add Workout</div>
+        <button class="btn btn-ghost btn-sm" id="cancel-form-btn" style="display:none">Cancel</button>
+      </div>
+      <form id="workout-form" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-name">Workout Name *</label>
+            <input type="text" id="f-name" class="field" placeholder="e.g. Morning Run" maxlength="80" required />
+            <span class="field-error">Name is required.</span>
+          </div>
+          <div class="form-group">
+            <label for="f-category">Category *</label>
+            <select id="f-category" class="field" required>
+              <option value="">Select category</option>
+              <option value="Strength">Strength</option>
+              <option value="Cardio">Cardio</option>
+              <option value="Yoga">Yoga</option>
+              <option value="HIIT">HIIT</option>
+              <option value="Pilates">Pilates</option>
+              <option value="Cycling">Cycling</option>
+              <option value="Running">Running</option>
+              <option value="Swimming">Swimming</option>
+              <option value="Other">Other</option>
+            </select>
+            <span class="field-error">Select a category.</span>
+          </div>
+          <div class="form-group">
+            <label for="f-duration">Duration (min) *</label>
+            <input type="number" id="f-duration" class="field" placeholder="30" min="1" max="600" required />
+            <span class="field-error">Enter 1–600 minutes.</span>
+          </div>
+          <div class="form-group">
+            <label for="f-calories">Calories Burned *</label>
+            <input type="number" id="f-calories" class="field" placeholder="250" min="0" max="9999" required />
+            <span class="field-error">Enter 0–9999 kcal.</span>
+          </div>
+          <div class="form-group">
+            <label for="f-date">Date *</label>
+            <input type="date" id="f-date" class="field" required />
+            <span class="field-error">Date is required.</span>
+          </div>
+          <div class="form-group full">
+            <label for="f-notes">Notes / Description</label>
+            <textarea id="f-notes" class="field" placeholder="Optional notes about this session..." maxlength="500"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="form-submit-btn">Save Workout</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Workout list -->
+  <section aria-label="Workout list">
+    <div class="controls-bar">
+      <div class="search-wrap">
+        <span class="search-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input type="search" id="search-input" class="field" placeholder="Search workouts..." aria-label="Search workouts" />
+      </div>
+      <div class="controls-right">
+        <select id="filter-category" class="field filter-select" aria-label="Filter by category">
+          <option value="">All Categories</option>
+          <option value="Strength">Strength</option>
+          <option value="Cardio">Cardio</option>
+          <option value="Yoga">Yoga</option>
+          <option value="HIIT">HIIT</option>
+          <option value="Pilates">Pilates</option>
+          <option value="Cycling">Cycling</option>
+          <option value="Running">Running</option>
+          <option value="Swimming">Swimming</option>
+          <option value="Other">Other</option>
+        </select>
+        <select id="sort-by" class="field sort-select" aria-label="Sort workouts">
+          <option value="date-desc">Date (Newest)</option>
+          <option value="date-asc">Date (Oldest)</option>
+          <option value="cals-desc">Calories (High)</option>
+          <option value="cals-asc">Calories (Low)</option>
+          <option value="dur-desc">Duration (Long)</option>
+          <option value="dur-asc">Duration (Short)</option>
+        </select>
+      </div>
+    </div>
+    <div class="section-header" style="margin-bottom:10px">
+      <div class="section-title" style="font-size:14px">Workouts <span id="list-count" style="font-weight:400;color:var(--text-3);font-size:13px"></span></div>
+    </div>
+    <div id="workout-list" role="list"></div>
+  </section>
+</main>
+
+<!-- View Detail Modal -->
+<div class="modal-overlay" id="view-modal" role="dialog" aria-modal="true" aria-labelledby="view-modal-title">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="view-modal-title">Workout Details</div>
+      <button class="btn-icon" id="view-modal-close" aria-label="Close">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="view-modal-body"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="view-modal-edit">Edit Workout</button>
+      <button class="btn btn-ghost" id="view-modal-close-2">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Dialog -->
+<div class="confirm-overlay" id="confirm-overlay" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirm-title">Delete Workout?</div>
+    <div class="confirm-text" id="confirm-text">This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+      <button class="btn btn-danger" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container" aria-live="polite"></div>
+
+<script>
+/* ─────────────────────────────────────────────────────────────────
+   Forma — Fitness Tracker
+   Vanilla JS, no dependencies.
+───────────────────────────────────────────────────────────────── */
+
+// ─── State ────────────────────────────────────────────────────────
+const STORAGE_KEY = 'forma_workouts';
+let workouts = [];
+let editingId  = null;  // null = add mode, string = edit mode
+let deleteId   = null;
+let viewId     = null;
+let filterCat  = '';
+let searchQ    = '';
+let sortKey    = 'date-desc';
+
+// ─── Load / Save ──────────────────────────────────────────────────
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    workouts = raw ? JSON.parse(raw) : [];
+  } catch { workouts = []; }
+}
+function saveData() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(workouts));
+}
+
+// ─── ID generation ────────────────────────────────────────────────
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────
+function catKey(cat) { return (cat || 'other').toLowerCase().replace(/\s+/g,''); }
+
+function catLabel(cat) {
+  const abbr = { Strength:'STR', Cardio:'CAR', Yoga:'YOG', HIIT:'HIT',
+                 Pilates:'PIL', Cycling:'CYC', Running:'RUN', Swimming:'SWM', Other:'OTH' };
+  return abbr[cat] || cat.slice(0,3).toUpperCase();
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m-1, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// ─── Toast ────────────────────────────────────────────────────────
+function showToast(msg, type = 'success') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<span class="toast-dot"></span>${msg}`;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('removing');
+    el.addEventListener('animationend', () => el.remove());
+  }, 3200);
+}
+
+// ─── Stats ────────────────────────────────────────────────────────
+function updateStats() {
+  const total = workouts.length;
+  const cals  = workouts.reduce((a, w) => a + (Number(w.calories) || 0), 0);
+  const dur   = workouts.reduce((a, w) => a + (Number(w.duration) || 0), 0);
+
+  // Top category
+  const catCount = {};
+  workouts.forEach(w => { catCount[w.category] = (catCount[w.category] || 0) + 1; });
+  const topCat = Object.entries(catCount).sort((a,b) => b[1]-a[1])[0];
+
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-total-sub').textContent = total === 1 ? '1 session logged' : `${total} sessions logged`;
+  document.getElementById('bar-total').style.width = total ? Math.min(100, total * 5) + '%' : '0%';
+
+  document.getElementById('stat-cals').textContent = cals.toLocaleString();
+  document.getElementById('stat-cals-sub').textContent = 'kcal total';
+  document.getElementById('bar-cals').style.width = cals ? Math.min(100, cals / 100) + '%' : '0%';
+
+  document.getElementById('stat-dur').innerHTML =
+    `${dur}<span style="font-size:16px;font-weight:400;letter-spacing:0"> min</span>`;
+  document.getElementById('stat-dur-sub').textContent = (dur / 60).toFixed(1) + ' hrs';
+  document.getElementById('bar-dur').style.width = dur ? Math.min(100, dur / 10) + '%' : '0%';
+
+  const catEl = document.getElementById('stat-cat');
+  const catSubEl = document.getElementById('stat-cat-sub');
+  if (topCat) {
+    catEl.textContent = topCat[0];
+    catEl.style.fontSize = topCat[0].length > 8 ? '16px' : '';
+    catSubEl.textContent = `${topCat[1]} session${topCat[1]>1?'s':''}`;
+    document.getElementById('bar-cat').style.width = Math.min(100, topCat[1] * 10) + '%';
+  } else {
+    catEl.textContent = '—';
+    catEl.style.fontSize = '';
+    catSubEl.textContent = 'most frequent';
+    document.getElementById('bar-cat').style.width = '0%';
+  }
+}
+
+// ─── Weekly chart ─────────────────────────────────────────────────
+function updateChart() {
+  const container = document.getElementById('weekly-chart');
+  // Build 7 days (today + 6 days back)
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const iso = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const label = d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase().slice(0,3);
+    const cals = workouts
+      .filter(w => w.date === iso)
+      .reduce((a, w) => a + (Number(w.calories)||0), 0);
+    days.push({ iso, label, cals });
+  }
+  const maxCals = Math.max(...days.map(d => d.cals), 1);
+
+  if (maxCals === 1 && days.every(d => d.cals === 0)) {
+    container.innerHTML = '<div class="chart-empty">Add workouts to see your weekly progress.</div>';
+    return;
+  }
+
+  container.innerHTML = days.map(d => {
+    const pct = Math.round((d.cals / maxCals) * 100);
+    return `
+      <div class="chart-col">
+        <div class="chart-bar-wrap">
+          <div class="chart-bar-inner" style="height:${pct}%" title="${d.cals} kcal on ${d.iso}"></div>
+        </div>
+        <div class="chart-label">${d.label}</div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Render list ──────────────────────────────────────────────────
+function getFiltered() {
+  let list = [...workouts];
+  if (filterCat) list = list.filter(w => w.category === filterCat);
+  if (searchQ) {
+    const q = searchQ.toLowerCase();
+    list = list.filter(w =>
+      w.name.toLowerCase().includes(q) ||
+      w.category.toLowerCase().includes(q) ||
+      (w.notes || '').toLowerCase().includes(q)
+    );
+  }
+  list.sort((a, b) => {
+    switch (sortKey) {
+      case 'date-desc': return b.date.localeCompare(a.date);
+      case 'date-asc':  return a.date.localeCompare(b.date);
+      case 'cals-desc': return Number(b.calories) - Number(a.calories);
+      case 'cals-asc':  return Number(a.calories) - Number(b.calories);
+      case 'dur-desc':  return Number(b.duration)  - Number(a.duration);
+      case 'dur-asc':   return Number(a.duration)  - Number(b.duration);
+      default: return 0;
+    }
+  });
+  return list;
+}
+
+function renderList() {
+  const list = getFiltered();
+  const container = document.getElementById('workout-list');
+  const countEl   = document.getElementById('list-count');
+
+  countEl.textContent = list.length ? `(${list.length})` : '';
+
+  if (!list.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        </div>
+        <div class="empty-title">${workouts.length ? 'No matches found' : 'No workouts yet'}</div>
+        <div class="empty-text">${workouts.length ? 'Try adjusting your search or filters.' : 'Add your first workout to get started.'}</div>
+        ${!workouts.length ? `<button class="btn btn-primary" onclick="document.getElementById('f-name').focus()">Add Workout</button>` : ''}
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(w => `
+    <article class="workout-card" role="listitem" data-id="${w.id}">
+      <div class="cat-badge cat-${catKey(w.category)}">${catLabel(w.category)}</div>
+      <div class="card-main">
+        <div class="card-name">${escHtml(w.name)}</div>
+        <div class="card-meta">
+          <span class="meta-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            ${formatDate(w.date)}
+          </span>
+          <span class="meta-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            ${w.duration} min
+          </span>
+          <span class="meta-item">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            ${Number(w.calories).toLocaleString()} kcal
+          </span>
+        </div>
+        ${w.notes ? `<div class="card-notes">${escHtml(w.notes)}</div>` : ''}
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openView('${w.id}')" aria-label="View ${escHtml(w.name)}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          View
+        </button>
+        <button class="btn btn-ghost btn-sm" onclick="startEdit('${w.id}')" aria-label="Edit ${escHtml(w.name)}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Edit
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDelete('${w.id}')" aria-label="Delete ${escHtml(w.name)}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          Delete
+        </button>
+      </div>
+    </article>`).join('');
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function refreshUI() {
+  updateStats();
+  updateChart();
+  renderList();
+}
+
+// ─── Form ─────────────────────────────────────────────────────────
+function resetForm() {
+  const form = document.getElementById('workout-form');
+  form.reset();
+  document.getElementById('f-date').value = todayISO();
+  // clear errors
+  form.querySelectorAll('.field').forEach(el => el.classList.remove('error'));
+  editingId = null;
+  document.getElementById('form-title').textContent = 'Add Workout';
+  document.getElementById('form-submit-btn').textContent = 'Save Workout';
+  document.getElementById('cancel-form-btn').style.display = 'none';
+}
+
+function startEdit(id) {
+  const w = workouts.find(x => x.id === id);
+  if (!w) return;
+  editingId = id;
+  document.getElementById('f-name').value     = w.name;
+  document.getElementById('f-category').value = w.category;
+  document.getElementById('f-duration').value  = w.duration;
+  document.getElementById('f-calories').value  = w.calories;
+  document.getElementById('f-date').value      = w.date;
+  document.getElementById('f-notes').value     = w.notes || '';
+  document.getElementById('form-title').textContent = 'Edit Workout';
+  document.getElementById('form-submit-btn').textContent = 'Update Workout';
+  document.getElementById('cancel-form-btn').style.display = '';
+  // scroll to form
+  document.getElementById('form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // Close view modal if open
+  closeViewModal();
+}
+
+// Validation
+function validateField(el, condition) {
+  if (condition) { el.classList.remove('error'); return true; }
+  else           { el.classList.add('error');    return false; }
+}
+
+function handleFormSubmit(e) {
+  e.preventDefault();
+  const name     = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-category').value;
+  const duration = Number(document.getElementById('f-duration').value);
+  const calories = Number(document.getElementById('f-calories').value);
+  const date     = document.getElementById('f-date').value;
+  const notes    = document.getElementById('f-notes').value.trim();
+
+  const ok = [
+    validateField(document.getElementById('f-name'),     name.length > 0),
+    validateField(document.getElementById('f-category'), category !== ''),
+    validateField(document.getElementById('f-duration'), duration >= 1 && duration <= 600),
+    validateField(document.getElementById('f-calories'), calories >= 0 && calories <= 9999),
+    validateField(document.getElementById('f-date'),     date !== ''),
+  ].every(Boolean);
+
+  if (!ok) return;
+
+  if (editingId) {
+    const idx = workouts.findIndex(x => x.id === editingId);
+    if (idx !== -1) {
+      workouts[idx] = { ...workouts[idx], name, category, duration, calories, date, notes };
+      showToast('Workout updated successfully.', 'success');
+    }
+  } else {
+    workouts.unshift({ id: uid(), name, category, duration, calories, date, notes, createdAt: Date.now() });
+    showToast('Workout added.', 'success');
+  }
+
+  saveData();
+  resetForm();
+  refreshUI();
+}
+
+// ─── View modal ───────────────────────────────────────────────────
+function openView(id) {
+  const w = workouts.find(x => x.id === id);
+  if (!w) return;
+  viewId = id;
+  document.getElementById('view-modal-title').textContent = w.name;
+  document.getElementById('view-modal-body').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+      <div>
+        <div style="font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Category</div>
+        <div style="font-size:14px;font-weight:600">${escHtml(w.category)}</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Date</div>
+        <div style="font-size:14px;font-weight:600">${formatDate(w.date)}</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Duration</div>
+        <div style="font-size:14px;font-weight:600">${w.duration} min</div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">Calories</div>
+        <div style="font-size:14px;font-weight:600">${Number(w.calories).toLocaleString()} kcal</div>
+      </div>
+    </div>
+    ${w.notes ? `
+    <div>
+      <div style="font-size:11px;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px">Notes</div>
+      <div style="font-size:14px;color:var(--text-2);line-height:1.6;background:var(--surface-2);padding:12px;border-radius:var(--radius-sm)">${escHtml(w.notes)}</div>
+    </div>` : ''}`;
+  document.getElementById('view-modal').classList.add('open');
+}
+
+function closeViewModal() {
+  document.getElementById('view-modal').classList.remove('open');
+  viewId = null;
+}
+
+// ─── Confirm delete ───────────────────────────────────────────────
+function confirmDelete(id) {
+  const w = workouts.find(x => x.id === id);
+  if (!w) return;
+  deleteId = id;
+  document.getElementById('confirm-text').textContent =
+    `"${w.name}" will be permanently removed. This cannot be undone.`;
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+
+function executeDelete() {
+  if (!deleteId) return;
+  const w = workouts.find(x => x.id === deleteId);
+  workouts = workouts.filter(x => x.id !== deleteId);
+  saveData();
+  deleteId = null;
+  document.getElementById('confirm-overlay').classList.remove('open');
+  showToast(`"${w ? w.name : 'Workout'}" deleted.`, 'info');
+  // If we were editing this one, reset form
+  if (editingId === deleteId) resetForm();
+  refreshUI();
+}
+
+// ─── Dark mode ────────────────────────────────────────────────────
+function initTheme() {
+  const saved = localStorage.getItem('forma_theme');
+  const pref  = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  setTheme(saved || pref);
+}
+
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('forma_theme', t);
+  const isLight = t === 'light';
+  document.getElementById('theme-icon-light').style.display = isLight ? '' : 'none';
+  document.getElementById('theme-icon-dark').style.display  = isLight ? 'none' : '';
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme');
+  setTheme(current === 'light' ? 'dark' : 'light');
+}
+
+// ─── Export / Import ──────────────────────────────────────────────
+function exportJSON() {
+  if (!workouts.length) { showToast('No workouts to export.', 'info'); return; }
+  const blob = new Blob([JSON.stringify(workouts, null, 2)], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = `forma-workouts-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`Exported ${workouts.length} workouts.`, 'success');
+}
+
+function importJSON(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('Invalid format');
+      // Validate each entry lightly
+      const valid = data.filter(w => w.name && w.category && w.date);
+      if (!valid.length) throw new Error('No valid entries');
+      // Merge, avoiding duplicates by id
+      const existingIds = new Set(workouts.map(w => w.id));
+      const fresh = valid.filter(w => !existingIds.has(w.id));
+      workouts = [...fresh, ...workouts];
+      saveData();
+      refreshUI();
+      showToast(`Imported ${fresh.length} workout${fresh.length!==1?'s':''}.`, 'success');
+    } catch {
+      showToast('Import failed. Please use a valid Forma JSON file.', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ─── Event listeners ──────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+  initTheme();
+  resetForm(); // sets today as default date
+
+  // Header date
+  document.getElementById('overview-date').textContent =
+    new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+  refreshUI();
+
+  // Loader dismissal
+  setTimeout(() => document.getElementById('loader').classList.add('hidden'), 1300);
+
+  // Form submit
+  document.getElementById('workout-form').addEventListener('submit', handleFormSubmit);
+
+  // Cancel edit
+  document.getElementById('cancel-form-btn').addEventListener('click', resetForm);
+
+  // Add workout button (scroll to form)
+  document.getElementById('add-workout-btn').addEventListener('click', () => {
+    resetForm();
+    document.getElementById('f-name').focus();
+    document.getElementById('form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  // Search
+  document.getElementById('search-input').addEventListener('input', e => {
+    searchQ = e.target.value;
+    renderList();
+  });
+
+  // Filter
+  document.getElementById('filter-category').addEventListener('change', e => {
+    filterCat = e.target.value;
+    renderList();
+  });
+
+  // Sort
+  document.getElementById('sort-by').addEventListener('change', e => {
+    sortKey = e.target.value;
+    renderList();
+  });
+
+  // Theme toggle
+  document.getElementById('theme-btn').addEventListener('click', toggleTheme);
+
+  // Export
+  document.getElementById('export-btn').addEventListener('click', exportJSON);
+
+  // Import
+  document.getElementById('import-btn').addEventListener('click', () =>
+    document.getElementById('import-file').click());
+  document.getElementById('import-file').addEventListener('change', e => {
+    if (e.target.files[0]) importJSON(e.target.files[0]);
+    e.target.value = ''; // reset so same file can be re-imported
+  });
+
+  // View modal close
+  document.getElementById('view-modal-close').addEventListener('click', closeViewModal);
+  document.getElementById('view-modal-close-2').addEventListener('click', closeViewModal);
+  document.getElementById('view-modal-edit').addEventListener('click', () => {
+    if (viewId) startEdit(viewId);
+  });
+  document.getElementById('view-modal').addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeViewModal();
+  });
+
+  // Confirm dialog
+  document.getElementById('confirm-cancel').addEventListener('click', () => {
+    document.getElementById('confirm-overlay').classList.remove('open');
+    deleteId = null;
+  });
+  document.getElementById('confirm-ok').addEventListener('click', executeDelete);
+  document.getElementById('confirm-overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) {
+      document.getElementById('confirm-overlay').classList.remove('open');
+      deleteId = null;
+    }
+  });
+
+  // Real-time validation feedback on blur
+  ['f-name','f-category','f-duration','f-calories','f-date'].forEach(id => {
+    document.getElementById(id).addEventListener('blur', () => {
+      const el = document.getElementById(id);
+      if (el.classList.contains('error')) {
+        // re-validate on blur to clear error once fixed
+        const v = el.value.trim();
+        if (id === 'f-name'     && v.length > 0)                            el.classList.remove('error');
+        if (id === 'f-category' && v !== '')                                 el.classList.remove('error');
+        if (id === 'f-duration' && Number(v) >= 1 && Number(v) <= 600)      el.classList.remove('error');
+        if (id === 'f-calories' && Number(v) >= 0 && Number(v) <= 9999)     el.classList.remove('error');
+        if (id === 'f-date'     && v !== '')                                 el.classList.remove('error');
+      }
+    });
+  });
+
+  // Keyboard: close modals on Escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeViewModal();
+      document.getElementById('confirm-overlay').classList.remove('open');
+      deleteId = null;
+    }
+  });
+});
+</script>
+</body>
+</html>
